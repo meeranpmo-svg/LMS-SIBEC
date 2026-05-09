@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBEC Forum LMS — Forgot Password</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="container">
+    <div class="card narrow" style="max-width:460px;">
+      <h2 class="mt-0">Reset your password</h2>
+      <p class="muted small">Enter your registered email — we'll send you an OTP reset link.</p>
+
+      <div id="msg" class="alert hidden"></div>
+
+      <form id="forgot-form">
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address <span class="req">*</span></label>
+          <input class="form-control" id="email" type="email" required autocomplete="username">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Send Reset Link</button>
+        <p class="text-center mt-2 small muted">Remembered it? <a href="index.html">Back to sign in</a></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+  SIBEC.renderTopbar();
+  SIBEC.renderFooter();
+
+  document.getElementById('forgot-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    var msg   = document.getElementById('msg');
+    msg.className = 'alert';
+    var u = SIBEC.findUser(email);
+    if (!u) {
+      msg.classList.add('alert-warning');
+      msg.innerHTML = 'No account found for <strong>' + email + '</strong>.';
+    } else {
+      msg.classList.add('alert-success');
+      msg.innerHTML = 'OTP reset link sent to <strong>' + email + '</strong>. Check your inbox in a few minutes.<br><span class="small muted">(Demo mode — no actual email is sent.)</span>';
+    }
+    msg.classList.remove('hidden');
+  });
+</script>
+</body>
+</html>

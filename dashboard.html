@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBEC Forum LMS — Dashboard</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="container">
+    <div id="trial-banner-slot"></div>
+
+    <div class="dash-grid">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="user-card">
+          <div class="avatar" id="avatar">U</div>
+          <div>
+            <div id="user-name" style="font-weight:700;font-size:.9rem;">User</div>
+            <div class="small" id="user-role">—</div>
+          </div>
+        </div>
+
+        <a href="#library" class="active" data-tab="library">📺 Video Library</a>
+        <a href="#events" data-tab="events">🎤 Events &amp; Sessions</a>
+        <a href="#community" data-tab="community">🤝 Community</a>
+        <a href="#account" data-tab="account">⚙️ My Account</a>
+        <a href="#" onclick="SIBEC.logout();return false;">🚪 Sign out</a>
+      </aside>
+
+      <!-- Main -->
+      <main>
+        <!-- KPI strip -->
+        <div class="kpi-grid" id="kpi"></div>
+
+        <!-- Library tab -->
+        <section id="tab-library">
+          <div class="card-h" style="align-items:flex-end;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h2 style="margin:0;">Video Library</h2>
+              <p class="muted small mb-0">Curated business training, expert sessions and event recordings.</p>
+            </div>
+            <div class="flex gap">
+              <select id="filter-cat" class="form-control" style="width:auto;">
+                <option value="">All categories</option>
+              </select>
+              <select id="filter-access" class="form-control" style="width:auto;">
+                <option value="">All</option>
+                <option value="free">Free</option>
+                <option value="premium">Premium</option>
+              </select>
+            </div>
+          </div>
+          <div class="video-grid" id="videos"></div>
+        </section>
+
+        <!-- Events tab -->
+        <section id="tab-events" class="hidden">
+          <div class="card">
+            <h2 class="mt-0">Upcoming Events &amp; Live Sessions</h2>
+            <p class="muted">Live expert sessions, member roundtables, and workshops scheduled by the SIBEC team.</p>
+            <ul style="line-height:1.9;">
+              <li><strong>Finance for Founders</strong> — live workshop · 18 May 2026 · 7:00 PM IST</li>
+              <li><strong>Members Roundtable</strong> — Bangalore meetup · 24 May 2026</li>
+              <li><strong>Negotiation Tactics II</strong> — sequel workshop · 02 Jun 2026</li>
+            </ul>
+            <p class="small muted">Recordings of past events appear in the Library tab once published.</p>
+          </div>
+        </section>
+
+        <!-- Community tab -->
+        <section id="tab-community" class="hidden">
+          <div class="card">
+            <h2 class="mt-0">SIBEC Members Community</h2>
+            <div id="community-content"></div>
+          </div>
+        </section>
+
+        <!-- Account tab -->
+        <section id="tab-account" class="hidden">
+          <div class="card">
+            <h2 class="mt-0">My Account</h2>
+            <div id="account-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Player modal -->
+<div class="modal-back" id="modal">
+  <div class="modal">
+    <button class="close" onclick="closeModal()">×</button>
+    <h3 id="m-title" style="margin-top:0;"></h3>
+    <p class="muted small" id="m-meta"></p>
+    <div style="background:#0f172a;color:#fff;aspect-ratio:16/9;border-radius:10px;display:grid;place-items:center;font-size:1.05rem;text-align:center;padding:20px;">
+      <div>
+        <div style="font-size:2.6rem;margin-bottom:8px;">▶︎</div>
+        <div id="m-playermsg">Video player would render here.<br><small>(Demo — wire to your video CDN to enable playback.)</small></div>
+      </div>
+    </div>
+    <p class="small muted mt-2" id="m-desc"></p>
+    <div class="flex gap mt-2" id="m-actions"></div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+  SIBEC.renderTopbar();
+  SIBEC.renderFooter();
+
+  var user = SIBEC.requireAuth(['member', 'guest']);
+  if (!user) throw new Error('redirecting');
+
+  // ---- header / sidebar
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('avatar').textContent = (user.name || '?').charAt(0).toUpperCase();
+  var roleLabel = user.role === 'member' ? 'Premium Member' : 'Free Trial';
+  document.getElementById('user-role').textContent = roleLabel;
+
+  // ---- trial banner
+  (function () {
+    var slot = document.getElementById('trial-banner-slot');
+    if (user.role === 'guest') {
+      var left = SIBEC.trialDaysLeft(user);
+      if (left > 0) {
+        slot.innerHTML =
+          '<div class="trial-banner">' +
+            '<div>⏳ <strong>' + left + ' day' + (left === 1 ? '' : 's') + ' left</strong> on your free trial. Premium videos and downloads unlock with membership.</div>' +
+            '<a class="btn btn-primary btn-sm" href="register.html">Become a member</a>' +
+          '</div>';
+      } else {
+        slot.innerHTML =
+          '<div class="trial-banner expired">' +
+            '<div>⛔ Your 10-day free trial has ended. Upgrade to a SIBEC membership to continue watching.</div>' +
+            '<a class="btn btn-primary btn-sm" href="register.html">Upgrade now</a>' +
+          '</div>';
+      }
+    } else if (user.role === 'member') {
+      var ml = SIBEC.membershipDaysLeft(user);
+      if (ml !== null && ml >= 0 && ml <= 30) {
+        slot.innerHTML =
+          '<div class="trial-banner">' +
+            '<div>🔔 Your membership renews in <strong>' + ml + ' day' + (ml === 1 ? '' : 's') + '</strong>. Renew early to keep premium access uninterrupted.</div>' +
+            '<button class="btn btn-primary btn-sm" onclick="alert(\'Renewal flow — placeholder\')">Renew membership</button>' +
+          '</div>';
+      }
+    }
+  })();
+
+  // ---- KPIs
+  (function () {
+    var videos = SIBEC.getVideos();
+    var kpis;
+    if (user.role === 'member') {
+      kpis = [
+        { label: 'Membership',       val: 'Active' },
+        { label: 'Days remaining',   val: SIBEC.membershipDaysLeft(user) || 0 },
+        { label: 'Videos available', val: videos.length },
+        { label: 'Member ID',        val: user.membershipId || '—' }
+      ];
+    } else {
+      kpis = [
+        { label: 'Trial status',     val: SIBEC.trialExpired(user) ? 'Expired' : 'Active' },
+        { label: 'Days left',        val: Math.max(0, SIBEC.trialDaysLeft(user)) },
+        { label: 'Free videos',      val: videos.filter(function (v) { return v.access === 'free'; }).length },
+        { label: 'Locked premium',   val: videos.filter(function (v) { return v.access === 'premium'; }).length }
+      ];
+    }
+    document.getElementById('kpi').innerHTML = kpis.map(function (k) {
+      return '<div class="kpi"><h4>' + k.label + '</h4><div class="val">' + k.val + '</div></div>';
+    }).join('');
+  })();
+
+  // ---- video filters + render
+  function renderVideos() {
+    var videos = SIBEC.getVideos();
+    var cat = document.getElementById('filter-cat').value;
+    var access = document.getElementById('filter-access').value;
+    var filtered = videos.filter(function (v) {
+      if (cat && v.category !== cat) return false;
+      if (access && v.access !== access) return false;
+      return true;
+    });
+
+    var grid = document.getElementById('videos');
+    if (!filtered.length) {
+      grid.innerHTML = '<p class="muted">No videos match this filter.</p>';
+      return;
+    }
+    grid.innerHTML = filtered.map(function (v) {
+      var locked = !SIBEC.canWatch(user, v);
+      var badge  = '<span class="video-badge ' + (v.access === 'free' ? 'free' : 'premium') + '">' + v.access + '</span>';
+      var lock   = locked ? '<div class="locked-overlay"><div><i>🔒</i><div>Members only</div><small>Upgrade to unlock</small></div></div>' : '';
+      return '' +
+        '<div class="video-card" data-id="' + v.id + '">' +
+          '<div class="video-thumb">' +
+            '<div class="bg"></div>' +
+            badge +
+            '<div class="icon">▶︎</div>' +
+            lock +
+          '</div>' +
+          '<div class="video-body">' +
+            '<h4>' + esc(v.title) + '</h4>' +
+            '<p>' + esc(v.description) + '</p>' +
+            '<div class="video-meta">' +
+              '<span>' + esc(v.category) + ' · ' + esc(v.duration || '') + '</span>' +
+              (locked ? '<a class="small" href="register.html">Upgrade</a>' : '<button class="btn btn-sm btn-ghost" data-play="' + v.id + '">Watch</button>') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    Array.from(grid.querySelectorAll('[data-play]')).forEach(function (btn) {
+      btn.addEventListener('click', function () { openVideo(btn.getAttribute('data-play')); });
+    });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  // populate categories filter
+  (function () {
+    var cats = Array.from(new Set(SIBEC.getVideos().map(function (v) { return v.category; })));
+    var sel = document.getElementById('filter-cat');
+    cats.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+  })();
+  document.getElementById('filter-cat').addEventListener('change', renderVideos);
+  document.getElementById('filter-access').addEventListener('change', renderVideos);
+  renderVideos();
+
+  // ---- player modal
+  function openVideo(id) {
+    var v = SIBEC.getVideos().find(function (x) { return x.id === id; });
+    if (!v) return;
+    if (!SIBEC.canWatch(user, v)) { SIBEC.toast('Upgrade to a SIBEC membership to watch this video.', 'warn'); return; }
+    document.getElementById('m-title').textContent = v.title;
+    document.getElementById('m-meta').textContent = v.category + ' · ' + (v.duration || '');
+    document.getElementById('m-desc').textContent = v.description;
+    var actions = document.getElementById('m-actions');
+    actions.innerHTML = '';
+    if (SIBEC.canDownload(user, v)) {
+      var d = document.createElement('button');
+      d.className = 'btn btn-ghost btn-sm'; d.textContent = '⬇ Download';
+      d.onclick = function () { SIBEC.toast('Download started (demo).', 'success'); };
+      actions.appendChild(d);
+    } else if (v.downloadable) {
+      var lock = document.createElement('span');
+      lock.className = 'small muted';
+      lock.textContent = '🔒 Downloads are members-only.';
+      actions.appendChild(lock);
+    }
+    document.getElementById('modal').classList.add('show');
+  }
+  function closeModal() { document.getElementById('modal').classList.remove('show'); }
+  window.closeModal = closeModal;
+
+  // ---- tabs
+  document.querySelectorAll('.sidebar a[data-tab]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar a').forEach(function (x) { x.classList.remove('active'); });
+      a.classList.add('active');
+      ['library', 'events', 'community', 'account'].forEach(function (t) {
+        document.getElementById('tab-' + t).classList.add('hidden');
+      });
+      var tab = a.getAttribute('data-tab');
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      if (tab === 'community') renderCommunity();
+      if (tab === 'account') renderAccount();
+    });
+  });
+
+  function renderCommunity() {
+    var slot = document.getElementById('community-content');
+    if (user.role === 'guest') {
+      slot.innerHTML =
+        '<div class="alert alert-warning">' +
+          '🔒 The premium community is members-only. ' +
+          '<a href="register.html">Become a member</a> to join the discussion forums and connect with other founders.' +
+        '</div>';
+    } else {
+      var notices = SIBEC.getNotices();
+      slot.innerHTML =
+        '<p class="muted">Latest from the SIBEC community.</p>' +
+        '<ul style="line-height:1.85;">' +
+          notices.map(function (n) { return '<li><strong>' + esc(n.title) + '</strong> — ' + esc(n.body) + ' <span class="small muted">· ' + SIBEC.fmtDate(n.createdAt) + '</span></li>'; }).join('') +
+        '</ul>';
+    }
+  }
+
+  function renderAccount() {
+    var slot = document.getElementById('account-content');
+    var lines = [
+      ['Full name', user.name],
+      ['Email', user.email],
+      ['Mobile', user.mobile || '—'],
+      ['Company', user.company || '—'],
+      ['City / Country', [user.city, user.country].filter(Boolean).join(', ') || '—'],
+      ['Membership ID', user.membershipId || '—'],
+      ['Account type', user.role === 'member' ? 'Premium Member' : 'Free Trial'],
+      ['Status', user.status],
+      ['Joined', SIBEC.fmtDate(user.createdAt)]
+    ];
+    if (user.role === 'member' && user.membershipExpiresAt) {
+      lines.push(['Membership expires', SIBEC.fmtDate(user.membershipExpiresAt)]);
+    }
+    if (user.role === 'guest') {
+      var left = SIBEC.trialDaysLeft(user);
+      lines.push(['Trial days remaining', left > 0 ? left : 'Expired']);
+    }
+    slot.innerHTML =
+      '<table class="table">' +
+        lines.map(function (l) { return '<tr><th style="width:200px">' + l[0] + '</th><td>' + esc(l[1]) + '</td></tr>'; }).join('') +
+      '</table>';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBEC Forum LMS — Sign In</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="split">
+    <!-- LEFT: hero -->
+    <aside class="split-hero">
+      <h1>The SIBEC Business Forum LMS</h1>
+      <p class="lead">Premium business training, expert sessions and event recordings — built for serious founders and members.</p>
+
+      <div class="feat-list">
+        <div class="feat">
+          <div class="feat-icon">📺</div>
+          <div><strong>Business training videos</strong><small>Curated playlists across sales, finance, ops, and growth.</small></div>
+        </div>
+        <div class="feat">
+          <div class="feat-icon">🎤</div>
+          <div><strong>Expert sessions &amp; events</strong><small>Watch full recordings of SIBEC roundtables and workshops.</small></div>
+        </div>
+        <div class="feat">
+          <div class="feat-icon">⭐</div>
+          <div><strong>Members-only premium content</strong><small>Annual membership unlocks every recording for one full year.</small></div>
+        </div>
+        <div class="feat">
+          <div class="feat-icon">🤝</div>
+          <div><strong>A real business community</strong><small>Connect, learn, and grow alongside other SIBEC members.</small></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: login form -->
+    <section class="split-form">
+      <div class="form-wrap">
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to continue your learning journey.</p>
+
+        <div id="login-error" class="alert alert-danger hidden"></div>
+
+        <form id="login-form" autocomplete="on">
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address <span class="req">*</span></label>
+            <input class="form-control" id="email" type="email" required autocomplete="username" placeholder="you@example.com">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password <span class="req">*</span></label>
+            <div class="input-with-toggle">
+              <input class="form-control" id="password" type="password" required autocomplete="current-password" placeholder="Your password">
+              <button type="button" class="pw-toggle" aria-label="Toggle password" onclick="togglePw('password', this)">👁️</button>
+            </div>
+          </div>
+
+          <div class="flex between center mb-2">
+            <label class="checkbox-row" style="font-size:.86rem;">
+              <input type="checkbox" id="remember"> Remember me for 30 days
+            </label>
+            <a class="small" href="forgot.html">Forgot password?</a>
+          </div>
+
+          <button class="btn btn-primary btn-block btn-lg" type="submit">Sign In</button>
+        </form>
+
+        <div class="text-center mt-3 small muted">
+          New to SIBEC?
+          <a href="trial.html">Start a 10-day free trial</a> ·
+          <a href="register.html">Apply for membership</a>
+        </div>
+
+        <div class="alert alert-info mt-3 small">
+          <strong>Demo credentials:</strong><br>
+          Member — <code>rajesh@example.com</code> / <code>member123</code><br>
+          Guest (trial) — <code>aisha@example.com</code> / <code>guest123</code><br>
+          Admin — <code>admin@sibec.org</code> / <code>admin123</code>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+  SIBEC.renderTopbar();
+  SIBEC.renderFooter();
+
+  // already logged in?
+  (function () {
+    var s = SIBEC.session();
+    if (s) window.location.href = s.role === 'admin' ? 'admin.html' : 'dashboard.html';
+  })();
+
+  function togglePw(id, btn) {
+    var el = document.getElementById(id);
+    if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+    else { el.type = 'password'; btn.textContent = '👁️'; }
+  }
+
+  document.getElementById('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    var pw    = document.getElementById('password').value;
+    var err   = document.getElementById('login-error');
+    err.classList.add('hidden');
+
+    var res = SIBEC.login(email, pw);
+    if (!res.ok) { err.textContent = res.msg; err.classList.remove('hidden'); return; }
+    SIBEC.toast('Welcome back, ' + res.user.name + '!', 'success');
+    setTimeout(function () {
+      window.location.href = res.user.role === 'admin' ? 'admin.html' : 'dashboard.html';
+    }, 350);
+  });
+</script>
+</body>
+</html>

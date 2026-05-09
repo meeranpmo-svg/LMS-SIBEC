@@ -1,0 +1,23 @@
+version: "3.9"
+
+# SIBEC LMS — single-service compose for local dev / staging
+# Run:   docker compose up -d --build
+# Visit: http://localhost:8080
+
+services:
+  sibec-lms:
+    build: .
+    image: sibec-lms:latest
+    container_name: sibec-lms
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    labels:
+      - "app=sibec-lms"
+      - "powered-by=Smart Shield Cyber Security & AI"

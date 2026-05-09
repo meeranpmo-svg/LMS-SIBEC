@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBEC Forum LMS — Admin Console</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="container">
+    <div class="dash-grid">
+      <aside class="sidebar">
+        <div class="user-card">
+          <div class="avatar">A</div>
+          <div>
+            <div id="admin-name" style="font-weight:700;font-size:.9rem;">Admin</div>
+            <div class="small">Administrator</div>
+          </div>
+        </div>
+        <a href="#" class="active" data-tab="overview">📊 Overview</a>
+        <a href="#" data-tab="users">👥 Users &amp; Approvals</a>
+        <a href="#" data-tab="videos">🎬 Videos / Courses</a>
+        <a href="#" data-tab="payments">💳 Payments</a>
+        <a href="#" data-tab="notify">📣 Notifications</a>
+        <a href="#" onclick="SIBEC.logout();return false;">🚪 Sign out</a>
+      </aside>
+
+      <main>
+        <!-- OVERVIEW -->
+        <section id="tab-overview">
+          <h2 class="mt-0">Platform Overview</h2>
+          <div class="kpi-grid" id="kpi"></div>
+
+          <div class="card mt-2">
+            <h3 class="mt-0">Pending Member Approvals</h3>
+            <div id="pending-table"></div>
+          </div>
+        </section>
+
+        <!-- USERS -->
+        <section id="tab-users" class="hidden">
+          <div class="card-h"><h2 class="mt-0">Users &amp; Approvals</h2></div>
+          <div class="card">
+            <div class="flex gap mb-2" style="flex-wrap:wrap;">
+              <select id="user-filter" class="form-control" style="width:auto;">
+                <option value="">All roles</option>
+                <option value="member">Members</option>
+                <option value="guest">Guest / Trial</option>
+                <option value="admin">Admins</option>
+              </select>
+              <select id="status-filter" class="form-control" style="width:auto;">
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="suspended">Suspended</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <input id="user-search" class="form-control" placeholder="Search name / email / company" style="flex:1;min-width:220px;">
+            </div>
+            <div id="users-table"></div>
+          </div>
+        </section>
+
+        <!-- VIDEOS -->
+        <section id="tab-videos" class="hidden">
+          <div class="card-h">
+            <h2 class="mt-0">Videos &amp; Courses</h2>
+            <button class="btn btn-primary btn-sm" onclick="openAddVideo()">+ Upload Video</button>
+          </div>
+          <div class="card"><div id="videos-table"></div></div>
+        </section>
+
+        <!-- PAYMENTS -->
+        <section id="tab-payments" class="hidden">
+          <div class="card-h"><h2 class="mt-0">Payments</h2><button class="btn btn-primary btn-sm" onclick="openAddPayment()">+ Record Payment</button></div>
+          <div class="card"><div id="payments-table"></div></div>
+        </section>
+
+        <!-- NOTIFY -->
+        <section id="tab-notify" class="hidden">
+          <div class="card-h"><h2 class="mt-0">Send Notification</h2></div>
+          <div class="card narrow" style="max-width:560px;">
+            <div class="form-group">
+              <label class="form-label">Title</label>
+              <input id="n-title" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Message</label>
+              <textarea id="n-body" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Audience</label>
+              <select id="n-aud" class="form-control">
+                <option value="all">All users</option>
+                <option value="members">Members only</option>
+                <option value="guests">Guests / Trial only</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="sendNotice()">Send Notification</button>
+            <h3 class="mt-3">Recent</h3>
+            <div id="notices-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Add video modal -->
+<div class="modal-back" id="m-add-video">
+  <div class="modal">
+    <button class="close" onclick="closeAdd()">×</button>
+    <h3 class="mt-0">Upload Video</h3>
+    <div class="form-group"><label class="form-label">Title <span class="req">*</span></label><input id="av-title" class="form-control"></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea id="av-desc" class="form-control" rows="2"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Category</label><input id="av-cat" class="form-control" placeholder="e.g. Marketing, Sales"></div>
+      <div class="form-group"><label class="form-label">Duration</label><input id="av-dur" class="form-control" placeholder="e.g. 32:08"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Access</label>
+        <select id="av-access" class="form-control"><option value="free">Free (guest-visible)</option><option value="premium" selected>Premium (members only)</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Allow downloads?</label>
+        <select id="av-dl" class="form-control"><option value="false">No</option><option value="true" selected>Yes</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Video URL <span class="muted small">(optional in demo)</span></label><input id="av-url" class="form-control" placeholder="https://..."></div>
+    <button class="btn btn-primary btn-block" onclick="saveVideo()">Save Video</button>
+  </div>
+</div>
+
+<!-- Add payment modal -->
+<div class="modal-back" id="m-add-payment">
+  <div class="modal">
+    <button class="close" onclick="closeAdd()">×</button>
+    <h3 class="mt-0">Record Payment</h3>
+    <div class="form-group"><label class="form-label">Member</label>
+      <select id="ap-user" class="form-control"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Amount</label><input id="ap-amt" type="number" class="form-control" value="12000"></div>
+      <div class="form-group"><label class="form-label">Currency</label>
+        <select id="ap-ccy" class="form-control"><option>INR</option><option>USD</option><option>AED</option><option>SAR</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Plan</label><input id="ap-plan" class="form-control" value="Annual Membership"></div>
+    <button class="btn btn-primary btn-block" onclick="savePayment()">Save Payment</button>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+  SIBEC.renderTopbar();
+  SIBEC.renderFooter();
+
+  var admin = SIBEC.requireAuth(['admin']);
+  if (!admin) throw new Error('redirecting');
+  document.getElementById('admin-name').textContent = admin.name;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  // ---- tabs
+  document.querySelectorAll('.sidebar a[data-tab]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar a').forEach(function (x) { x.classList.remove('active'); });
+      a.classList.add('active');
+      ['overview', 'users', 'videos', 'payments', 'notify'].forEach(function (t) {
+        document.getElementById('tab-' + t).classList.add('hidden');
+      });
+      var t = a.getAttribute('data-tab');
+      document.getElementById('tab-' + t).classList.remove('hidden');
+      renderAll();
+    });
+  });
+
+  function renderAll() { renderOverview(); renderUsers(); renderVideos(); renderPayments(); renderNotices(); }
+
+  // ---- overview
+  function renderOverview() {
+    var a = SIBEC.analytics();
+    var kpis = [
+      { label: 'Total users', val: a.totalUsers },
+      { label: 'Active members', val: a.members },
+      { label: 'Trial users', val: a.guests },
+      { label: 'Pending approvals', val: a.pending },
+      { label: 'Videos', val: a.videos },
+      { label: 'Premium videos', val: a.premiumVideos },
+      { label: 'Revenue (₹)', val: SIBEC.fmtMoney(a.revenue, '₹') }
+    ];
+    document.getElementById('kpi').innerHTML = kpis.map(function (k) {
+      return '<div class="kpi"><h4>' + k.label + '</h4><div class="val">' + k.val + '</div></div>';
+    }).join('');
+
+    var pending = SIBEC.getUsers().filter(function (u) { return u.status === 'pending'; });
+    var slot = document.getElementById('pending-table');
+    if (!pending.length) { slot.innerHTML = '<p class="muted small">No pending approvals.</p>'; return; }
+    slot.innerHTML =
+      '<table class="table">' +
+        '<thead><tr><th>Name</th><th>Email</th><th>Company</th><th>City</th><th>Applied</th><th>Action</th></tr></thead>' +
+        '<tbody>' + pending.map(function (u) {
+          return '<tr>' +
+            '<td><strong>' + esc(u.name) + '</strong><div class="small muted">' + esc(u.membershipId || '') + '</div></td>' +
+            '<td>' + esc(u.email) + '</td>' +
+            '<td>' + esc(u.company || '—') + '<div class="small muted">' + esc(u.category || '') + '</div></td>' +
+            '<td>' + esc([u.city, u.country].filter(Boolean).join(', ')) + '</td>' +
+            '<td>' + SIBEC.fmtDate(u.createdAt) + '</td>' +
+            '<td>' +
+              '<button class="btn btn-success btn-sm" onclick="approve(\'' + u.id + '\')">Approve</button> ' +
+              '<button class="btn btn-danger btn-sm" onclick="reject(\'' + u.id + '\')">Reject</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+  }
+
+  window.approve = function (id) {
+    SIBEC.updateUser(id, {
+      status: 'active',
+      membershipExpiresAt: Date.now() + 365 * 24 * 3600 * 1000
+    });
+    SIBEC.toast('Member approved — 1-year access activated.', 'success');
+    renderAll();
+  };
+  window.reject = function (id) {
+    if (!confirm('Reject this application?')) return;
+    SIBEC.updateUser(id, { status: 'rejected' });
+    SIBEC.toast('Application rejected.', 'warn');
+    renderAll();
+  };
+
+  // ---- users
+  function renderUsers() {
+    var users = SIBEC.getUsers();
+    var role = document.getElementById('user-filter').value;
+    var status = document.getElementById('status-filter').value;
+    var q = (document.getElementById('user-search').value || '').toLowerCase();
+    var rows = users.filter(function (u) {
+      if (role && u.role !== role) return false;
+      if (status && u.status !== status) return false;
+      if (q) {
+        var hay = (u.name + ' ' + u.email + ' ' + (u.company || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    var slot = document.getElementById('users-table');
+    if (!rows.length) { slot.innerHTML = '<p class="muted small">No users match.</p>'; return; }
+    slot.innerHTML =
+      '<table class="table">' +
+        '<thead><tr><th>User</th><th>Role</th><th>Status</th><th>Company</th><th>Joined</th><th>Actions</th></tr></thead>' +
+        '<tbody>' + rows.map(function (u) {
+          var statusBadge = (
+            u.status === 'active'    ? 'badge-success' :
+            u.status === 'pending'   ? 'badge-warning' :
+            u.status === 'rejected'  ? 'badge-danger'  :
+            u.status === 'suspended' ? 'badge-danger'  : 'badge-muted'
+          );
+          var roleBadge = u.role === 'member' ? 'badge-info' : (u.role === 'admin' ? 'badge-muted' : 'badge-warning');
+          var actions = '';
+          if (u.role !== 'admin') {
+            if (u.status === 'pending') {
+              actions =
+                '<button class="btn btn-success btn-sm" onclick="approve(\'' + u.id + '\')">Approve</button> ' +
+                '<button class="btn btn-danger btn-sm" onclick="reject(\'' + u.id + '\')">Reject</button>';
+            } else if (u.status === 'active') {
+              actions = '<button class="btn btn-ghost btn-sm" onclick="suspend(\'' + u.id + '\')">Suspend</button>';
+            } else {
+              actions = '<button class="btn btn-ghost btn-sm" onclick="reactivate(\'' + u.id + '\')">Reactivate</button>';
+            }
+          } else {
+            actions = '<span class="small muted">—</span>';
+          }
+          return '<tr>' +
+            '<td><strong>' + esc(u.name) + '</strong><div class="small muted">' + esc(u.email) + '</div></td>' +
+            '<td><span class="badge ' + roleBadge + '">' + u.role + '</span></td>' +
+            '<td><span class="badge ' + statusBadge + '">' + u.status + '</span></td>' +
+            '<td>' + esc(u.company || '—') + '</td>' +
+            '<td>' + SIBEC.fmtDate(u.createdAt) + '</td>' +
+            '<td>' + actions + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+  }
+  window.suspend = function (id) {
+    SIBEC.updateUser(id, { status: 'suspended' });
+    SIBEC.toast('User suspended.', 'warn'); renderAll();
+  };
+  window.reactivate = function (id) {
+    SIBEC.updateUser(id, { status: 'active' });
+    SIBEC.toast('User reactivated.', 'success'); renderAll();
+  };
+  ['user-filter', 'status-filter', 'user-search'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', renderUsers);
+    document.getElementById(id).addEventListener('change', renderUsers);
+  });
+
+  // ---- videos
+  function renderVideos() {
+    var videos = SIBEC.getVideos();
+    var slot = document.getElementById('videos-table');
+    if (!videos.length) { slot.innerHTML = '<p class="muted small">No videos uploaded yet.</p>'; return; }
+    slot.innerHTML =
+      '<table class="table">' +
+        '<thead><tr><th>Title</th><th>Category</th><th>Duration</th><th>Access</th><th>Download</th><th>Created</th><th></th></tr></thead>' +
+        '<tbody>' + videos.map(function (v) {
+          return '<tr>' +
+            '<td><strong>' + esc(v.title) + '</strong><div class="small muted">' + esc(v.description) + '</div></td>' +
+            '<td>' + esc(v.category) + '</td>' +
+            '<td>' + esc(v.duration || '—') + '</td>' +
+            '<td><span class="badge ' + (v.access === 'free' ? 'badge-success' : 'badge-warning') + '">' + v.access + '</span></td>' +
+            '<td>' + (v.downloadable ? 'Yes' : 'No') + '</td>' +
+            '<td>' + SIBEC.fmtDate(v.createdAt) + '</td>' +
+            '<td><button class="btn btn-danger btn-sm" onclick="delVideo(\'' + v.id + '\')">Delete</button></td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+  }
+  window.delVideo = function (id) {
+    if (!confirm('Delete this video?')) return;
+    SIBEC.deleteVideo(id); SIBEC.toast('Video deleted.', 'warn'); renderAll();
+  };
+  window.openAddVideo = function () { document.getElementById('m-add-video').classList.add('show'); };
+  window.closeAdd = function () {
+    document.getElementById('m-add-video').classList.remove('show');
+    document.getElementById('m-add-payment').classList.remove('show');
+  };
+  window.saveVideo = function () {
+    var title = document.getElementById('av-title').value.trim();
+    if (!title) { alert('Title is required'); return; }
+    SIBEC.addVideo({
+      title: title,
+      description: document.getElementById('av-desc').value.trim(),
+      category: document.getElementById('av-cat').value.trim() || 'General',
+      duration: document.getElementById('av-dur').value.trim(),
+      access: document.getElementById('av-access').value,
+      downloadable: document.getElementById('av-dl').value === 'true',
+      url: document.getElementById('av-url').value.trim()
+    });
+    ['av-title', 'av-desc', 'av-cat', 'av-dur', 'av-url'].forEach(function (id) { document.getElementById(id).value = ''; });
+    closeAdd(); SIBEC.toast('Video uploaded.', 'success'); renderAll();
+  };
+
+  // ---- payments
+  function renderPayments() {
+    var rows = SIBEC.getPayments();
+    var users = SIBEC.getUsers();
+    var slot = document.getElementById('payments-table');
+    if (!rows.length) { slot.innerHTML = '<p class="muted small">No payments recorded.</p>'; return; }
+    slot.innerHTML =
+      '<table class="table">' +
+        '<thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>' +
+        '<tbody>' + rows.map(function (p) {
+          var u = users.find(function (x) { return x.id === p.userId; });
+          return '<tr>' +
+            '<td>' + esc(u ? u.name : '—') + '<div class="small muted">' + esc(u ? u.email : '') + '</div></td>' +
+            '<td>' + esc(p.plan) + '</td>' +
+            '<td>' + SIBEC.fmtMoney(p.amount, p.currency) + '</td>' +
+            '<td><span class="badge badge-success">' + p.status + '</span></td>' +
+            '<td>' + SIBEC.fmtDate(p.date) + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+  }
+  window.openAddPayment = function () {
+    var sel = document.getElementById('ap-user');
+    sel.innerHTML = SIBEC.getUsers().filter(function (u) { return u.role !== 'admin'; })
+      .map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + ' — ' + esc(u.email) + '</option>'; }).join('');
+    document.getElementById('m-add-payment').classList.add('show');
+  };
+  window.savePayment = function () {
+    SIBEC.addPayment({
+      userId: document.getElementById('ap-user').value,
+      amount: parseInt(document.getElementById('ap-amt').value, 10) || 0,
+      currency: document.getElementById('ap-ccy').value,
+      plan: document.getElementById('ap-plan').value
+    });
+    closeAdd(); SIBEC.toast('Payment recorded.', 'success'); renderAll();
+  };
+
+  // ---- notifications
+  function renderNotices() {
+    var n = SIBEC.getNotices();
+    var slot = document.getElementById('notices-list');
+    if (!slot) return;
+    if (!n.length) { slot.innerHTML = '<p class="muted small">No notifications sent yet.</p>'; return; }
+    slot.innerHTML = n.map(function (x) {
+      return '<div class="alert alert-info"><strong>' + esc(x.title) + '</strong> — ' + esc(x.body) +
+             '<div class="small muted mt-1">Audience: ' + esc(x.audience) + ' · ' + SIBEC.fmtDate(x.createdAt) + '</div></div>';
+    }).join('');
+  }
+  window.sendNotice = function () {
+    var t = document.getElementById('n-title').value.trim();
+    var b = document.getElementById('n-body').value.trim();
+    if (!t || !b) { alert('Title and message are required.'); return; }
+    SIBEC.addNotice({ title: t, body: b, audience: document.getElementById('n-aud').value });
+    document.getElementById('n-title').value = ''; document.getElementById('n-body').value = '';
+    SIBEC.toast('Notification sent.', 'success'); renderAll();
+  };
+
+  renderAll();
+</script>
+</body>
+</html>

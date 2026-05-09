@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIBEC Forum LMS — Member Registration</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="container">
+    <div class="card narrow" style="max-width:720px;">
+      <div class="card-h">
+        <div>
+          <h2>Apply for Membership</h2>
+          <p class="muted small mb-0">Premium access to all videos, downloads, and the SIBEC business community for 12 months.</p>
+        </div>
+      </div>
+
+      <div id="reg-error" class="alert alert-danger hidden"></div>
+      <div id="reg-success" class="alert alert-success hidden"></div>
+
+      <form id="reg-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fullName">Full Name <span class="req">*</span></label>
+            <input class="form-control" id="fullName" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="email">Business Email <span class="req">*</span></label>
+            <input class="form-control" id="email" type="email" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="mobile">Mobile Number <span class="req">*</span></label>
+            <input class="form-control" id="mobile" type="tel" required placeholder="+91 99999 99999">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="company">Company / Business Name <span class="req">*</span></label>
+            <input class="form-control" id="company" type="text" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="category">Business Category <span class="req">*</span></label>
+            <select class="form-control" id="category" required>
+              <option value="">Select category…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="city">City <span class="req">*</span></label>
+            <input class="form-control" id="city" type="text" required placeholder="e.g. Chennai">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="country">Country <span class="req">*</span></label>
+            <select class="form-control" id="country" required>
+              <option value="">Select country…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="website">Website URL</label>
+            <input class="form-control" id="website" type="url" placeholder="https://example.com">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="membershipId">Membership ID <span class="muted small">(if invited)</span></label>
+          <input class="form-control" id="membershipId" type="text" placeholder="Optional — leave blank if applying fresh">
+          <div class="help">If your application is approved we'll generate one for you automatically.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="password">Password <span class="req">*</span></label>
+            <div class="input-with-toggle">
+              <input class="form-control" id="password" type="password" required minlength="6">
+              <button type="button" class="pw-toggle" onclick="togglePw('password', this)">👁️</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirmPassword">Confirm Password <span class="req">*</span></label>
+            <div class="input-with-toggle">
+              <input class="form-control" id="confirmPassword" type="password" required minlength="6">
+              <button type="button" class="pw-toggle" onclick="togglePw('confirmPassword', this)">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="acceptTerms" required>
+            <span>I agree to the SIBEC <a href="#" onclick="alert('Terms of Service — placeholder');return false;">Terms of Service</a> and <a href="#" onclick="alert('Privacy Policy — placeholder');return false;">Privacy Policy</a>. <span class="req">*</span></span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Submit Application</button>
+
+        <p class="text-center mt-2 small muted">Already have an account? <a href="index.html">Sign in</a></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+  SIBEC.renderTopbar();
+  SIBEC.renderFooter();
+
+  // populate dropdowns
+  (function () {
+    var cat = document.getElementById('category');
+    SIBEC.BUSINESS_CATEGORIES.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c; cat.appendChild(o);
+    });
+    var ctry = document.getElementById('country');
+    SIBEC.COUNTRIES.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c; ctry.appendChild(o);
+    });
+  })();
+
+  function togglePw(id, btn) {
+    var el = document.getElementById(id);
+    if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+    else { el.type = 'password'; btn.textContent = '👁️'; }
+  }
+
+  document.getElementById('reg-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('reg-error');
+    var ok  = document.getElementById('reg-success');
+    err.classList.add('hidden'); ok.classList.add('hidden');
+
+    var data = {
+      fullName: val('fullName'),
+      email: val('email'),
+      mobile: val('mobile'),
+      company: val('company'),
+      category: val('category'),
+      city: val('city'),
+      country: val('country'),
+      website: val('website'),
+      membershipId: val('membershipId'),
+      password: val('password'),
+      confirmPassword: val('confirmPassword'),
+      acceptTerms: document.getElementById('acceptTerms').checked
+    };
+    var res = SIBEC.registerMember(data);
+    if (!res.ok) { err.textContent = res.msg; err.classList.remove('hidden'); return; }
+
+    ok.innerHTML =
+      '<strong>Application received!</strong> Your membership is pending admin approval. ' +
+      'We\'ll email you at <strong>' + res.user.email + '</strong> once it\'s reviewed.';
+    ok.classList.remove('hidden');
+    document.getElementById('reg-form').reset();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  function val(id) { return (document.getElementById(id).value || '').trim(); }
+</script>
+</body>
+</html>
